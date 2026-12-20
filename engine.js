@@ -67,7 +67,24 @@ async function runWorkflow(workflow, options = {}) {
       if (scheduled.has(item.id)) continue;
       scheduled.add(item.id);
       const node = byId.get(item.id);
-      const result = await executeOne(node, item.id, context, executeNode);
+      let result;
+      try {
+        result = await executeOne(node, item.id, context, executeNode);
+      } catch (error) {
+        const errorEdges = (connections[item.id] || []).filter(edge => edge.output === 'error');
+        if (!errorEdges.length) throw error;
+        const errorInfo = { message: error.message || 'Error de ejecución', name: error.name || 'Error' };
+        context.data.$error = errorInfo;
+        result = {
+          nodeId: item.id,
+          type: String(node.type || ''),
+          status: 'error',
+          route: 'error',
+          error: errorInfo,
+          output: errorInfo,
+          finishedAt: new Date().toISOString()
+        };
+      }
       context.steps.push(result);
       context.outputs[item.id] = result.output;
       const edges = connections[item.id] || [];
