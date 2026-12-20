@@ -22,7 +22,7 @@ test('HTTP API stores and executes a connected workflow', async t => {
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'orquestador-test-'));
   child = spawn(process.execPath, ['server.js'], {
     cwd: path.join(__dirname, '..'),
-    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, ORQUESTADOR_API_TOKEN: 'test-secret' },
+    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, ORQUESTADOR_API_TOKEN: 'test-secret', HTTP_ALLOWED_HOSTS: '127.0.0.1' },
     stdio: 'ignore'
   });
   baseUrl = 'http://127.0.0.1:' + port;
@@ -74,6 +74,16 @@ test('HTTP API stores and executes a connected workflow', async t => {
   assert.equal(run.result.data.result, 'online');
   assert.equal(run.result.steps.some(step => step.nodeId === 'no'), false);
 
+  const localFlowResponse = await fetch(baseUrl + '/api/workflows', {
+    method: 'POST', headers: { 'content-type': 'application/json', ...authHeaders },
+    body: JSON.stringify({ name: 'Local health check', nodes: [
+      { id: 'start', type: 'trigger', input: {} },
+      { id: 'health', type: 'http', input: { method: 'GET', url: baseUrl + '/healthz' } }
+    ] })
+  });
+  const localFlow = await localFlowResponse.json();
+  const localRunResponse = await fetch(baseUrl + '/api/workflows/' + localFlow.id + '/run', { method: 'POST', headers: authHeaders });
+  assert.equal(localRunResponse.status, 200, 'explicit allowlist should permit local HTTP health checks');
   const savedResponse = await fetch(baseUrl + '/api/workflows', { headers: authHeaders });
   const saved = await savedResponse.json();
   assert.deepEqual(saved[0].connections, workflow.connections);
