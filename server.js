@@ -16,6 +16,8 @@ const TOKEN_FILE = path.join(DATA_DIR, 'api-token');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const MAX_BODY = 1024 * 1024;
 const executions = [];
+const scheduledAt = new Map();
+const scheduledRunning = new Set();
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 let API_TOKEN = process.env.ORQUESTADOR_API_TOKEN;
@@ -105,6 +107,26 @@ async function runWorkflow(workflow, initialData = {}) {
   });
 }
 
+async function runScheduledWorkflows() {
+  const db = readDb();
+  for (const workflow of db.workflows) {
+    const intervalMs = Number(workflow.schedule && workflow.schedule.intervalMs);
+    if (!workflow.active || !Number.isFinite(intervalMs) || intervalMs < 60000 || intervalMs > 86400000) continue;
+    const last = scheduledAt.get(workflow.id) || 0;
+    if (Date.now() - last < intervalMs || scheduledRunning.has(workflow.id)) continue;
+    scheduledAt.set(workflow.id, Date.now());
+    scheduledRunning.add(workflow.id);
+    const record = { id: crypto.randomUUID(), workflowId: workflow.id, workflowName: workflow.name, source: 'schedule' };
+    try { record.result = await runWorkflow(workflow); }
+    catch (e) { record.result = { status: 'error', error: e.message, finishedAt: new Date().toISOString() }; }
+    executions.unshift(record);
+    if (executions.length > 50) executions.pop();
+    scheduledRunning.delete(workflow.id);
+  }
+}
+const schedulerTimer = setInterval(() => runScheduledWorkflows().catch(error => console.error('Scheduler error:', error.message)), Math.max(100, Number(process.env.SCHEDULER_TICK_MS || 15000)));
+schedulerTimer.unref();
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
@@ -132,7 +154,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/workflows') return send(res, 200, readDb().workflows);
     if (req.method === 'POST' && url.pathname === '/api/workflows') {
       const input = await body(req);
-      const workflow = { id: crypto.randomUUID(), name: String(input.name || 'Nuevo flujo').slice(0, 100), active: Boolean(input.active), nodes: Array.isArray(input.nodes) ? input.nodes : [], connections: input.connections && typeof input.connections === 'object' ? input.connections : null, webhookToken: crypto.randomBytes(24).toString('hex'), updatedAt: new Date().toISOString() };
+      const workflow = { id: crypto.randomUUID(), name: String(input.name || 'Nuevo flujo').slice(0, 100), active: Boolean(input.active), nodes: Array.isArray(input.nodes) ? input.nodes : [], connections: input.connections && typeof input.connections === 'object' ? input.connections : null, webhookToken: crypto.randomBytes(24).toString('hex'), schedule: input.schedule && typeof input.schedule === 'object' ? input.schedule : null, updatedAt: new Date().toISOString() };
       const db = readDb(); db.workflows.push(workflow); writeDb(db);
       return send(res, 201, workflow);
     }
@@ -141,7 +163,7 @@ const server = http.createServer(async (req, res) => {
       const input = await body(req); const db = readDb();
       const index = db.workflows.findIndex(w => w.id === match[1]);
       if (index < 0) return send(res, 404, { error: 'Flujo no encontrado' });
-      db.workflows[index] = { ...db.workflows[index], name: String(input.name || db.workflows[index].name).slice(0, 100), active: Boolean(input.active), nodes: Array.isArray(input.nodes) ? input.nodes : [], connections: input.connections && typeof input.connections === 'object' ? input.connections : null, updatedAt: new Date().toISOString() };
+      db.workflows[index] = { ...db.workflows[index], name: String(input.name || db.workflows[index].name).slice(0, 100), active: Boolean(input.active), nodes: Array.isArray(input.nodes) ? input.nodes : [], connections: input.connections && typeof input.connections === 'object' ? input.connections : null, schedule: input.schedule && typeof input.schedule === 'object' ? input.schedule : null, updatedAt: new Date().toISOString() };
       writeDb(db); return send(res, 200, db.workflows[index]);
     }
     if (match && req.method === 'DELETE') {
