@@ -22,7 +22,7 @@ test('HTTP API stores and executes a connected workflow', async t => {
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'orquestador-test-'));
   child = spawn(process.execPath, ['server.js'], {
     cwd: path.join(__dirname, '..'),
-    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, ORQUESTADOR_API_TOKEN: 'test-secret', HTTP_ALLOWED_HOSTS: '127.0.0.1' },
+    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, ORQUESTADOR_API_TOKEN: 'test-secret', HTTP_ALLOWED_HOSTS: '127.0.0.1', SCHEDULER_TICK_MS: '100' },
     stdio: 'ignore'
   });
   baseUrl = 'http://127.0.0.1:' + port;
@@ -84,6 +84,23 @@ test('HTTP API stores and executes a connected workflow', async t => {
   const localFlow = await localFlowResponse.json();
   const localRunResponse = await fetch(baseUrl + '/api/workflows/' + localFlow.id + '/run', { method: 'POST', headers: authHeaders });
   assert.equal(localRunResponse.status, 200, 'explicit allowlist should permit local HTTP health checks');
+  const scheduledResponse = await fetch(baseUrl + '/api/workflows', {
+    method: 'POST', headers: { 'content-type': 'application/json', ...authHeaders },
+    body: JSON.stringify({ name: 'Scheduled test', active: true, schedule: { intervalMs: 60000 }, nodes: [
+      { id: 'trigger', type: 'trigger', input: {} },
+      { id: 'mark', type: 'set', input: { key: 'scheduled', value: true } }
+    ] })
+  });
+  const scheduledFlow = await scheduledResponse.json();
+  let scheduledExecution = null;
+  for (let i = 0; i < 30 && !scheduledExecution; i++) {
+    const historyResponse = await fetch(baseUrl + '/api/executions', { headers: authHeaders });
+    const history = await historyResponse.json();
+    scheduledExecution = history.find(item => item.workflowId === scheduledFlow.id && item.source === 'schedule');
+    if (!scheduledExecution) await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  assert.ok(scheduledExecution, 'active interval workflow should run automatically');
+  assert.equal(scheduledExecution.result.data.scheduled, true);
   const savedResponse = await fetch(baseUrl + '/api/workflows', { headers: authHeaders });
   const saved = await savedResponse.json();
   assert.deepEqual(saved[0].connections, workflow.connections);
