@@ -29,7 +29,7 @@ El servidor escucha en `0.0.0.0` y respeta la variable `PORT` que inyecte HomeDr
 - Compatibilidad con flujos secuenciales guardados por el MVP anterior.
 - Límites de ejecución: 100 nodos, 500 pasos y 60 segundos por flujo.
 - Guardar, editar, eliminar y ejecutar flujos.
-- Historial de las últimas 50 ejecuciones en memoria (la persistencia del historial está planificada para una fase posterior).
+- Historial persistente de las últimas 50 ejecuciones, incluyendo ejecuciones manuales, webhook y scheduler.
 - API protegida mediante token Bearer; el endpoint `/healthz` y la interfaz estática permanecen públicos. La interfaz solicita el token y lo conserva en la sesión del navegador.
 - API REST y endpoint `/healthz`.
 - Sin dependencias npm externas.
