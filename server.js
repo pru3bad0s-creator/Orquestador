@@ -15,7 +15,12 @@ const DB_FILE = path.join(DATA_DIR, 'workflows.json');
 const TOKEN_FILE = path.join(DATA_DIR, 'api-token');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const MAX_BODY = 1024 * 1024;
-const executions = [];
+const executions = (() => {
+  try {
+    const saved = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+    return Array.isArray(saved.executions) ? saved.executions.slice(0, 50) : [];
+  } catch { return []; }
+})();
 const scheduledAt = new Map();
 const scheduledRunning = new Set();
 
@@ -34,6 +39,13 @@ if (!fs.existsSync(DB_FILE)) fs.writeFileSync(DB_FILE, JSON.stringify({ workflow
 function readDb() {
   try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); }
   catch { return { workflows: [] }; }
+}
+function storeExecution(record) {
+  executions.unshift(record);
+  if (executions.length > 50) executions.pop();
+  const db = readDb();
+  db.executions = executions;
+  writeDb(db);
 }
 function writeDb(db) {
   const tmp = DB_FILE + '.tmp';
@@ -119,8 +131,7 @@ async function runScheduledWorkflows() {
     const record = { id: crypto.randomUUID(), workflowId: workflow.id, workflowName: workflow.name, source: 'schedule' };
     try { record.result = await runWorkflow(workflow); }
     catch (e) { record.result = { status: 'error', error: e.message, finishedAt: new Date().toISOString() }; }
-    executions.unshift(record);
-    if (executions.length > 50) executions.pop();
+    storeExecution(record);
     scheduledRunning.delete(workflow.id);
   }
 }
@@ -148,7 +159,7 @@ const server = http.createServer(async (req, res) => {
       const record = { id: crypto.randomUUID(), workflowId: workflow.id, workflowName: workflow.name, source: 'webhook' };
       try { record.result = await runWorkflow(workflow, payload); }
       catch (e) { record.result = { status: 'error', error: e.message, finishedAt: new Date().toISOString() }; }
-      executions.unshift(record); if (executions.length > 50) executions.pop();
+      storeExecution(record);
       return send(res, record.result.status === 'success' ? 200 : 422, record);
     }
     if (req.method === 'GET' && url.pathname === '/api/workflows') return send(res, 200, readDb().workflows);
