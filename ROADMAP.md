@@ -38,6 +38,10 @@
 **Aceptación:** disparar un flujo manualmente, por horario, webhook y MQTT; verificar persistencia tras reiniciar.
 
 ### Fase 3 — Seguridad
+**Estado: protección inicial de API publicada; fase incompleta.**
+- Implementado: token Bearer para todos los endpoints `/api/*`, comparación de token en tiempo constante y generación/almacenamiento local con permisos restringidos cuando no se define `ORQUESTADOR_API_TOKEN`.
+- Implementado: la interfaz solicita el token y lo mantiene en `sessionStorage` durante la sesión.
+- Pendiente: login de usuario, roles, bóveda de credenciales cifradas, permisos por operación, protección específica de webhooks y revisión SSRF avanzada.
 - Autenticación y cierre de sesión.
 - Roles y permisos básicos.
 - Bóveda de credenciales cifradas.
@@ -116,6 +120,7 @@ No declarar una versión lista para deployment hasta cumplir:
 
 ## Estado actual
 - Fase 1: primera entrega de motor de grafo y editor de conexiones publicada en `main`; GitHub Actions pasó las pruebas de sintaxis, motor, API y smoke test del servicio.
-- Fases 2 a 8: pendientes de implementación.
+- Fase 2 y fases 4 a 8: pendientes de implementación.
+- Fase 3: protección inicial por token implementada; resto pendiente.
 - Deployment HomeDroid: no ejecutado ni validado en el dispositivo.
 - La aprobación del alcance no significa que todas las fases estén terminadas; no declarar el proyecto completo hasta superar todas las puertas de calidad.
