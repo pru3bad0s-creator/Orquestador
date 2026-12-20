@@ -55,6 +55,7 @@ No compartas el token ni lo incluyas en capturas, flujos exportados o repositori
 - `DELETE /api/workflows/:id`
 - `POST /api/workflows/:id/run`
 - `GET /api/executions`
+- `POST /webhook/:workflowId/:token` (token único por flujo, generado al crearlo)
 
 ## Seguridad y alcance
 
