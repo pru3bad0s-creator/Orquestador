@@ -10,7 +10,7 @@
 let nodes=[],connections={},currentId='';
 const $=id=>document.getElementById(id);
 function addNode(type){const id='n'+Math.random().toString(36).slice(2,9);nodes.push({id,type,input:{}});render()}
-function render(){ $('nodes').innerHTML='';nodes.forEach((n,i)=>{const box=document.createElement('div');box.className='node';let fields='';
+function render(){ $('nodes').innerHTML='';nodes.forEach((n,i)=>{const box=document.createElement('div');box.className='node';box.draggable=true;box.addEventListener('dragstart',()=>{box.dataset.dragIndex=String(i);window.__orqDragIndex=i});box.addEventListener('dragover',event=>event.preventDefault());box.addEventListener('drop',event=>{event.preventDefault();const from=window.__orqDragIndex;if(Number.isInteger(from)&&from!==i){const moved=nodes.splice(from,1)[0];nodes.splice(i,0,moved);render()}});let fields='';
 if(n.type==='set')fields='<div class="row"><input placeholder="Clave" data-k="key"><input placeholder="Valor" data-k="value"></div>';
 if(n.type==='condition')fields='<div class="row"><input placeholder="Clave a evaluar" data-k="key"><select data-k="operator"><option value="equals">Igual a</option><option value="not_equals">Distinto de</option></select><input placeholder="Valor esperado" data-k="value"></div>';
 if(n.type==='switch')fields='<label>Clave a evaluar<input placeholder="Clave" data-k="key"></label><label>Casos JSON<textarea data-k="cases" placeholder=\'[{"value":"ok","output":"ok"}]\'></textarea></label>';
