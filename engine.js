@@ -97,6 +97,7 @@ async function executeOne(node, id, context, executeNode) {
   const input = resolveValue(node.input || {}, context);
   let output = {};
   let route = 'main';
+  let attempts = 1;
   if (type === 'trigger') output = { triggered: true, at: new Date().toISOString() };
   else if (type === 'set') {
     if (!input.key || String(input.key).length > 100) throw new Error('Nodo Set: indica una clave válida.');
@@ -128,11 +129,25 @@ async function executeOne(node, id, context, executeNode) {
     Object.assign(context.data, values);
     output = values;
   } else if (type === 'http') {
-    output = await executeNode(node, input, context);
+    const retryCount = Math.max(0, Math.min(5, Number.isInteger(Number(input.retryCount)) ? Number(input.retryCount) : 0));
+    const retryDelayMs = Math.max(0, Math.min(5000, Number.isFinite(Number(input.retryDelayMs)) ? Number(input.retryDelayMs) : 500));
+    let lastError;
+    for (attempts = 1; attempts <= retryCount + 1; attempts++) {
+      try {
+        output = await executeNode(node, input, context);
+        lastError = null;
+        break;
+      } catch (error) {
+        lastError = error;
+        if (attempts > retryCount) break;
+        await new Promise(resolve => setTimeout(resolve, retryDelayMs * attempts));
+      }
+    }
+    if (lastError) throw new Error('HTTP node falló después de ' + attempts + ' intento(s): ' + lastError.message);
   } else {
     throw new Error('Tipo de nodo no soportado: ' + type);
   }
-  return { nodeId: id, type, status: 'success', route, input, output, finishedAt: new Date().toISOString() };
+  return { nodeId: id, type, status: 'success', route, input, output, attempts, finishedAt: new Date().toISOString() };
 }
 
 module.exports = { runWorkflow, resolveValue, compare };

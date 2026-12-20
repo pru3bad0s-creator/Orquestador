@@ -47,3 +47,33 @@ test('rejects invalid connections', async () => {
 test('enforces maximum node count', async () => {
   await assert.rejects(() => runWorkflow({ nodes: Array.from({ length: 101 }, (_, i) => ({ id: String(i), type: 'trigger' })) }), /1 y 100/);
 });
+
+
+test('retries transient HTTP node failures and records successful attempt count', async () => {
+  let calls = 0;
+  const result = await runWorkflow({
+    nodes: [{ id: 'request', type: 'http', input: { retryCount: 2, retryDelayMs: 1 } }]
+  }, {
+    executeNode: async () => {
+      calls++;
+      if (calls < 3) throw new Error('temporary network failure');
+      return { status: 200, ok: true };
+    }
+  });
+  assert.equal(calls, 3);
+  assert.equal(result.steps[0].attempts, 3);
+  assert.equal(result.steps[0].output.status, 200);
+});
+
+test('caps HTTP retries at five and reports exhausted attempts', async () => {
+  let calls = 0;
+  await assert.rejects(() => runWorkflow({
+    nodes: [{ id: 'request', type: 'http', input: { retryCount: 99, retryDelayMs: 0 } }]
+  }, {
+    executeNode: async () => {
+      calls++;
+      throw new Error('permanent failure');
+    }
+  }), /6 intento/);
+  assert.equal(calls, 6);
+});

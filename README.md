@@ -23,13 +23,15 @@ El servidor escucha en `0.0.0.0` y respeta la variable `PORT` que inyecte HomeDr
 ## Funciones incluidas
 
 - Editor web adaptable a móvil y TV.
-- Nodos Trigger manual, Set, IF/Condición, Switch, Merge, Loop, Transform, HTTP Request y Wait/Delay.
+- Nodos Trigger manual, Set, IF/Condición, Switch, Merge, Loop (salida de colección), Transform, HTTP Request y Wait/Delay.
+- Reintentos configurables por nodo HTTP (0 a 5 intentos adicionales) con espera incremental limitada.
 - Motor de ejecución por grafo con conexiones `main`, `true`, `false` y `default`.
 - Editor para definir conexiones entre nodos y expresiones `{{$json.campo}}`.
 - Compatibilidad con flujos secuenciales guardados por el MVP anterior.
 - Límites de ejecución: 100 nodos, 500 pasos y 60 segundos por flujo.
 - Guardar, editar, eliminar y ejecutar flujos.
 - Historial persistente de las últimas 50 ejecuciones, incluyendo ejecuciones manuales, webhook y scheduler.
+- Registro del número de intentos efectuados por cada nodo HTTP.
 - API protegida mediante token Bearer; el endpoint `/healthz` y la interfaz estática permanecen públicos. La interfaz solicita el token y lo conserva en la sesión del navegador.
 - API REST y endpoint `/healthz`.
 - Sin dependencias npm externas.
