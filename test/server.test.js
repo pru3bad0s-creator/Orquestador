@@ -1,0 +1,75 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const net = require('node:net');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+let child, baseUrl, dataDir;
+
+async function freePort() {
+  const server = net.createServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const port = server.address().port;
+  await new Promise(resolve => server.close(resolve));
+  return port;
+}
+
+test('HTTP API stores and executes a connected workflow', async t => {
+  const port = await freePort();
+  dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'orquestador-test-'));
+  child = spawn(process.execPath, ['server.js'], {
+    cwd: path.join(__dirname, '..'),
+    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir },
+    stdio: 'ignore'
+  });
+  baseUrl = 'http://127.0.0.1:' + port;
+  t.after(async () => {
+    if (child && child.exitCode === null) child.kill('SIGTERM');
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  });
+
+  let healthy = false;
+  for (let i = 0; i < 40; i++) {
+    try {
+      const response = await fetch(baseUrl + '/healthz');
+      if (response.ok) { healthy = true; break; }
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  assert.equal(healthy, true, 'server should start and expose health endpoint');
+
+  const workflow = {
+    name: 'API graph test',
+    nodes: [
+      { id: 'start', type: 'trigger', input: {} },
+      { id: 'set', type: 'set', input: { key: 'healthy', value: true } },
+      { id: 'if', type: 'if', input: { key: 'healthy', value: true, operator: 'equals' } },
+      { id: 'yes', type: 'set', input: { key: 'result', value: 'online' } },
+      { id: 'no', type: 'set', input: { key: 'result', value: 'offline' } }
+    ],
+    connections: {
+      start: [{ to: 'set', output: 'main' }],
+      set: [{ to: 'if', output: 'main' }],
+      if: [{ to: 'yes', output: 'true' }, { to: 'no', output: 'false' }]
+    }
+  };
+  const createdResponse = await fetch(baseUrl + '/api/workflows', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(workflow)
+  });
+  assert.equal(createdResponse.status, 201);
+  const created = await createdResponse.json();
+  assert.deepEqual(created.connections, workflow.connections);
+
+  const runResponse = await fetch(baseUrl + '/api/workflows/' + created.id + '/run', { method: 'POST' });
+  assert.equal(runResponse.status, 200);
+  const run = await runResponse.json();
+  assert.equal(run.result.data.result, 'online');
+  assert.equal(run.result.steps.some(step => step.nodeId === 'no'), false);
+
+  const savedResponse = await fetch(baseUrl + '/api/workflows');
+  const saved = await savedResponse.json();
+  assert.deepEqual(saved[0].connections, workflow.connections);
+});
