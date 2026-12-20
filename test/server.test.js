@@ -41,6 +41,8 @@ test('HTTP API stores and executes a connected workflow', async t => {
   }
   assert.equal(healthy, true, 'server should start and expose health endpoint');
 
+  const denied = await fetch(baseUrl + '/api/workflows');
+  assert.equal(denied.status, 401, 'API should reject requests without a token');
   const authHeaders = { authorization: 'Bearer test-secret' };
   const workflow = {
     name: 'API graph test',
