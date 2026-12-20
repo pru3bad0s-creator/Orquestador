@@ -16,6 +16,10 @@ jobs:
           node-version: 20
       - run: npm run check
       - run: npm test
+      - name: Validate browser JavaScript syntax
+        run: |
+          sed -n '/<script>/,/<\\/script>/p' public/index.html | sed '1d;$d' > /tmp/orquestador-ui.js
+          node --check /tmp/orquestador-ui.js
       - name: Smoke test HTTP service
         run: |
           PORT=3187 DATA_DIR=/tmp/orquestador-test node server.js > /tmp/orquestador.log 2>&1 &
