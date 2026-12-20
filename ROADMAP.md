@@ -60,7 +60,7 @@
 **Estado: persistencia básica de ejecuciones implementada; reintentos y diagnóstico avanzado pendientes.**
 - Implementado: almacenamiento atómico de workflows e historial de las últimas 50 ejecuciones en `DATA_DIR`.
 - Implementado: cada registro identifica si la ejecución se originó manualmente, por webhook o por scheduler.
-- Reintentos configurables y backoff.
+- Implementado: reintentos configurables y backoff incremental limitado para nodos HTTP; número de intentos visible en el resultado del nodo.\n- Pendiente: reintentos configurables para otros tipos de integración y backoff exponencial con jitter.
 - Rutas de error y timeout por nodo.
 - Logs por ejecución y nodo.
 - Historial persistente y estados de ejecución.
@@ -130,8 +130,9 @@ No declarar una versión lista para deployment hasta cumplir:
 ## Estado actual
 - Fase 1: primera entrega de motor de grafo y editor de conexiones publicada en `main`; GitHub Actions pasó las pruebas de sintaxis, motor, API y smoke test del servicio.
 - Fase 2: webhook, scheduler por intervalo e historial persistente implementados; Cron avanzado, MQTT y recuperación tras reinicio pendientes.
-- Fase 4: persistencia básica del historial implementada; reintentos, rutas de error, logs por nodo y métricas pendientes.
+- Fase 4: persistencia básica del historial y reintentos HTTP configurables implementados; rutas de error, recuperación de trabajos pendientes, logs por nodo y métricas pendientes.
 - Fases 5 a 8: pendientes de implementación.
 - Fase 3: protección inicial por token implementada; resto pendiente.
 - Deployment HomeDroid: no ejecutado ni validado en el dispositivo.
 - La aprobación del alcance no significa que todas las fases estén terminadas; no declarar el proyecto completo hasta superar todas las puertas de calidad.
+\n\n## Actualización de implementación — reintentos HTTP\n- Rama de trabajo: `feature/retries-reliability`.\n- El nodo HTTP permite configurar `retryCount` (0–5 reintentos adicionales) y `retryDelayMs` (0–5000 ms); la espera aumenta por intento.\n- El resultado del nodo informa `attempts`; si se agotan los intentos, la ejecución finaliza con error explícito.\n- Pruebas añadidas para recuperación tras dos fallos transitorios y límite máximo de reintentos.\n- Pendiente: ejecutar GitHub Actions sobre esta rama y revisar el resultado antes de integrar en `main`.\n
