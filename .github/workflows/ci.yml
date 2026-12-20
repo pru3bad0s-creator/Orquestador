@@ -15,7 +15,8 @@ jobs:
         with:
           node-version: 20
       - run: npm run check
-      - run: npm test
+      - name: Test engine, API persistence, and authentication
+        run: npm test
       - name: Validate browser JavaScript syntax
         run: |
           sed -n '/<script>/,/<\\/script>/p' public/index.html | sed '1d;$d' > /tmp/orquestador-ui.js
