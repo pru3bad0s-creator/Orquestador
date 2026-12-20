@@ -34,6 +34,18 @@ El servidor escucha en `0.0.0.0` y respeta la variable `PORT` que inyecte HomeDr
 - API REST y endpoint `/healthz`.
 - Sin dependencias npm externas.
 
+## Autenticación de API
+
+Todos los endpoints bajo `/api/*` requieren el encabezado `Authorization: Bearer <TOKEN>`. La interfaz solicita el token al abrirse y lo mantiene solo en la sesión actual del navegador. `/healthz` y la página estática no requieren token.
+
+Ejemplo de consulta:
+
+```sh
+curl -H "Authorization: Bearer $ORQUESTADOR_API_TOKEN" http://<HOST>:<PORT>/api/workflows
+```
+
+No compartas el token ni lo incluyas en capturas, flujos exportados o repositorios.
+
 ## Endpoints
 
 - `GET /healthz`
