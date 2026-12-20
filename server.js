@@ -67,45 +67,25 @@ async function safeHttpsUrl(value) {
   return u;
 }
 async function runWorkflow(workflow) {
-  const started = new Date().toISOString();
-  const context = { data: {}, steps: [] };
-  const nodes = Array.isArray(workflow.nodes) ? workflow.nodes : [];
-  if (!nodes.length || nodes.length > 30) throw new Error('El flujo debe tener entre 1 y 30 nodos.');
-  for (const node of nodes) {
-    const type = String(node.type || '');
-    const input = node.input || {};
-    let output = {};
-    if (type === 'trigger') output = { triggered: true, at: started };
-    else if (type === 'set') {
-      if (!input.key || String(input.key).length > 80) throw new Error('Nodo Set: indica una clave válida.');
-      context.data[String(input.key)] = input.value ?? '';
-      output = { [String(input.key)]: input.value ?? '' };
-    } else if (type === 'condition') {
-      const actual = context.data[String(input.key || '')];
-      const expected = input.value ?? '';
-      const passed = input.operator === 'not_equals' ? String(actual) !== String(expected) : String(actual) === String(expected);
-      output = { passed, actual: actual ?? null };
-    } else if (type === 'delay') {
-      const ms = Math.max(0, Math.min(5000, Number(input.ms || 0)));
-      await new Promise(resolve => setTimeout(resolve, ms));
-      output = { waitedMs: ms };
-    } else if (type === 'http') {
+  return executeWorkflow(workflow, {
+    maxSteps: 500,
+    timeoutMs: 60000,
+    executeNode: async (node, input) => {
       const url = await safeHttpsUrl(String(input.url || ''));
       const method = String(input.method || 'GET').toUpperCase();
-      if (!['GET', 'POST'].includes(method)) throw new Error('HTTP Request solo admite GET y POST.');
+      if (!['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) throw new Error('Método HTTP no permitido.');
+      const hasBody = !['GET', 'HEAD'].includes(method);
       const response = await fetch(url, {
         method,
-        headers: method === 'POST' ? { 'content-type': 'application/json' } : {},
-        body: method === 'POST' ? JSON.stringify(input.body || {}) : undefined,
+        headers: hasBody ? { 'content-type': 'application/json' } : {},
+        body: hasBody ? JSON.stringify(input.body || {}) : undefined,
         signal: AbortSignal.timeout(10000),
         redirect: 'error'
       });
       const text = await response.text();
-      output = { status: response.status, body: text.slice(0, 12000) };
-    } else throw new Error('Tipo de nodo no soportado: ' + type);
-    context.steps.push({ nodeId: node.id || type, type, output });
-  }
-  return { startedAt: started, finishedAt: new Date().toISOString(), status: 'success', data: context.data, steps: context.steps };
+      return { status: response.status, ok: response.ok, body: text.slice(0, 12000) };
+    }
+  });
 }
 
 const server = http.createServer(async (req, res) => {
