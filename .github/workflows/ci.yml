@@ -14,7 +14,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm run check
+      - name: Validate Node.js sources
+        run: npm run check
       - name: Test engine, API persistence, and authentication
         run: npm test
       - name: Validate browser JavaScript syntax
