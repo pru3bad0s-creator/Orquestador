@@ -7,7 +7,7 @@
 <section class="panel"><h2>Ejecuciones recientes</h2><div id="history" class="muted">Sin ejecuciones en esta sesión.</div></section>
 <section class="panel"><h2>Estado del servicio</h2><div id="health" class="muted">Comprobando…</div></section></main>
 <script>
-let nodes=[],connections={},currentId='';
+let nodes=[],connections={},currentId='',apiToken=sessionStorage.getItem('orqToken')||'';
 const $=id=>document.getElementById(id);
 function addNode(type){const id='n'+Math.random().toString(36).slice(2,9);nodes.push({id,type,input:{}});render()}
 function render(){ $('nodes').innerHTML='';nodes.forEach((n,i)=>{const box=document.createElement('div');box.className='node';box.draggable=true;box.addEventListener('dragstart',()=>{box.dataset.dragIndex=String(i);window.__orqDragIndex=i});box.addEventListener('dragover',event=>event.preventDefault());box.addEventListener('drop',event=>{event.preventDefault();const from=window.__orqDragIndex;if(Number.isInteger(from)&&from!==i){const moved=nodes.splice(from,1)[0];nodes.splice(i,0,moved);render()}});let fields='';
@@ -43,7 +43,7 @@ function addConnection(){
  (connections[from]??=[]).push({to,output:'main'});renderConnections();
 }
 
-async function api(url,opts={}){const r=await fetch(url,{headers:{'content-type':'application/json'},...opts});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'HTTP '+r.status);return d}
+async function api(url,opts={}){if(!apiToken){apiToken=prompt('Introduce el token de API de Orquestador:')||'';if(!apiToken)throw Error('Se requiere el token de API.');sessionStorage.setItem('orqToken',apiToken)}const headers={...(opts.headers||{}),'content-type':'application/json','authorization':'Bearer '+apiToken};let r=await fetch(url,{...opts,headers});if(r.status===401){apiToken=prompt('Token no válido. Introduce el token de API:')||'';if(!apiToken)throw Error('Autenticación cancelada.');sessionStorage.setItem('orqToken',apiToken);headers.authorization='Bearer '+apiToken;r=await fetch(url,{...opts,headers})}const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'HTTP '+r.status);return d}
 async function loadFlows(){const flows=await api('/api/workflows');$('saved').innerHTML='<option value="">Nuevo flujo</option>'+flows.map(f=>'<option value="'+f.id+'">'+escapeHtml(f.name)+'</option>').join('');$('saved').onchange=()=>{const f=flows.find(x=>x.id===$('saved').value);if(f){currentId=f.id;$('name').value=f.name;nodes=f.nodes||[];connections=f.connections||{};render()}}}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function saveFlow(){try{const data={name:$('name').value,nodes,connections,active:false};const f=currentId?await api('/api/workflows/'+currentId,{method:'PUT',body:JSON.stringify(data)}):await api('/api/workflows',{method:'POST',body:JSON.stringify(data)});currentId=f.id;$('status').textContent='Guardado: '+f.name;await loadFlows()}catch(e){$('status').textContent=e.message}}
