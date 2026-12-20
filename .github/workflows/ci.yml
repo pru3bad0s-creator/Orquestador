@@ -16,7 +16,7 @@ jobs:
           node-version: 20
       - name: Validate Node.js sources
         run: npm run check
-      - name: Test engine, API, webhooks, scheduler, persistence, and authentication (including persisted webhook events)
+      - name: Test engine, API, webhooks, scheduler, persistence, and authentication (including persisted webhook and scheduler events)
         run: npm test
       - name: Validate browser JavaScript syntax
         run: |
