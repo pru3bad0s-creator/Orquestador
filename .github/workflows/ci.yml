@@ -15,6 +15,7 @@ jobs:
         with:
           node-version: 20
       - run: npm run check
+      - run: npm test
       - name: Smoke test HTTP service
         run: |
           PORT=3187 DATA_DIR=/tmp/orquestador-test node server.js > /tmp/orquestador.log 2>&1 &
