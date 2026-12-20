@@ -109,7 +109,7 @@ const server = http.createServer(async (req, res) => {
       if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return send(res, 401, { error: 'No autorizado. Configura el token de API.' });
     }
     if (req.method === 'GET' && url.pathname === '/healthz') return send(res, 200, { ok: true, service: 'orquestador-homedroid', version: '1.0.0' });
-    const webhookMatch = url.pathname.match(/^\\/webhook\\/([\\w-]+)\\/([a-f0-9]{48})$/);
+    const webhookMatch = url.pathname.match(/^\/webhook\/([\w-]+)\/([a-f0-9]{48})$/);
     if (webhookMatch && req.method === 'POST') {
       const workflow = readDb().workflows.find(w => w.id === webhookMatch[1]);
       if (!workflow || !workflow.webhookToken) return send(res, 404, { error: 'Webhook no encontrado' });
