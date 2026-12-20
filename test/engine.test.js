@@ -47,3 +47,24 @@ test('rejects invalid connections', async () => {
 test('enforces maximum node count', async () => {
   await assert.rejects(() => runWorkflow({ nodes: Array.from({ length: 101 }, (_, i) => ({ id: String(i), type: 'trigger' })) }), /1 y 100/);
 });
+
+test('routes node failures through an explicit error output', async () => {
+  const result = await runWorkflow({
+    nodes: [
+      { id: 'start', type: 'trigger' },
+      { id: 'broken', type: 'http' },
+      { id: 'recover', type: 'set', input: { key: 'recovered', value: true } }
+    ],
+    connections: {
+      start: [{ to: 'broken' }],
+      broken: [{ to: 'recover', output: 'error' }]
+    }
+  }, {
+    executeNode: async () => { throw new Error('simulated upstream failure'); }
+  });
+  assert.equal(result.status, 'success');
+  assert.equal(result.data.recovered, true);
+  assert.equal(result.data.$error.message, 'simulated upstream failure');
+  assert.equal(result.steps.find(step => step.nodeId === 'broken').status, 'error');
+  assert.equal(result.steps.find(step => step.nodeId === 'recover').status, 'success');
+});
