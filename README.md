@@ -23,9 +23,13 @@ El servidor escucha en `0.0.0.0` y respeta la variable `PORT` que inyecte HomeDr
 ## Funciones incluidas
 
 - Editor web adaptable a móvil y TV.
-- Nodos Trigger manual, Set, Condición, HTTP Request y Delay.
+- Nodos Trigger manual, Set, IF/Condición, Switch, Merge, Loop, Transform, HTTP Request y Wait/Delay.
+- Motor de ejecución por grafo con conexiones `main`, `true`, `false` y `default`.
+- Editor para definir conexiones entre nodos y expresiones `{{$json.campo}}`.
+- Compatibilidad con flujos secuenciales guardados por el MVP anterior.
+- Límites de ejecución: 100 nodos, 500 pasos y 60 segundos por flujo.
 - Guardar, editar, eliminar y ejecutar flujos.
-- Historial de las últimas 50 ejecuciones en memoria.
+- Historial de las últimas 50 ejecuciones en memoria (la persistencia del historial está planificada para una fase posterior).
 - API REST y endpoint `/healthz`.
 - Sin dependencias npm externas.
 
@@ -41,12 +45,13 @@ El servidor escucha en `0.0.0.0` y respeta la variable `PORT` que inyecte HomeDr
 
 ## Seguridad y alcance
 
-Este es un MVP de automatización, no un reemplazo completo de n8n. HTTP Request acepta solo HTTPS y bloquea destinos que resuelven a direcciones privadas/reservadas; no admite redirecciones. No hay autenticación integrada: úsalo solo en una red de confianza y no lo publiques directamente en Internet. No introduzcas credenciales ni secretos en los flujos. Las ejecuciones son secuenciales y no hay scheduler, webhooks entrantes ni ejecución de código arbitrario.
+Este es un MVP de automatización, no un reemplazo completo de n8n. HTTP Request acepta solo HTTPS y bloquea destinos que resuelven a direcciones privadas/reservadas; no admite redirecciones. No hay autenticación integrada: úsalo solo en una red de confianza y no lo publiques directamente en Internet. No introduzcas credenciales ni secretos en los flujos. Las ejecuciones son secuenciales y todavía no hay scheduler, webhooks entrantes, autenticación, bóveda de credenciales ni ejecución de código arbitrario. El motor gráfico y el editor de conexiones constituyen la primera fase de evolución; las fases restantes están descritas en `ROADMAP.md`.
 
 ## Validación local
 
 ```sh
 npm run check
+npm test
 npm start
 ```
 
