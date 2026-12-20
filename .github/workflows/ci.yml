@@ -2,7 +2,6 @@ name: Validate Orquestador
 
 on:
   push:
-    branches: [main]
   pull_request:
     branches: [main]
 
@@ -16,7 +15,7 @@ jobs:
           node-version: 20
       - name: Validate Node.js sources
         run: npm run check
-      - name: Test engine, API, webhooks, scheduler, persistence, and authentication (including persisted webhook and scheduler events)
+      - name: Test engine, API, webhooks, scheduler, persistence, and authentication
         run: npm test
       - name: Validate browser JavaScript syntax
         run: |
