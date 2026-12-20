@@ -16,7 +16,7 @@
 ### Fase 1 — Motor visual
 **Estado: implementación inicial publicada; validación automatizada satisfactoria.**
 - Implementado: editor con ordenación Drag & Drop y conexiones explícitas entre nodos.
-- Implementado: motor de grafo con rutas IF true/false, nodos Switch, Set, Merge, Loop (salida de colección limitada), Transform, Wait/Delay y HTTP.
+- Implementado: motor de grafo con rutas IF true/false y ruta `error` para recuperación, nodos Switch, Set, Merge, Loop (salida de colección limitada), Transform, Wait/Delay y HTTP.
 - Implementado: expresiones `{{$json.campo}}`, compatibilidad con flujos secuenciales anteriores y límites de nodos/pasos/tiempo.
 - Implementado: pruebas unitarias del motor y prueba de integración HTTP que crea, persiste y ejecuta un flujo ramificado.
 - Pendiente dentro de esta fase: ejecución individual de nodos, simulación aislada, validación visual en navegador y sincronización real de nodos Merge con múltiples ramas.
@@ -61,7 +61,8 @@
 - Implementado: almacenamiento atómico de workflows e historial de las últimas 50 ejecuciones en `DATA_DIR`.
 - Implementado: cada registro identifica si la ejecución se originó manualmente, por webhook o por scheduler.
 - Reintentos configurables y backoff.
-- Rutas de error y timeout por nodo.
+- Implementado: rutas de error explícitas (`error`) que permiten continuar por una rama de recuperación; los fallos sin rama de error detienen el flujo.
+- Pendiente: timeout configurable por nodo.
 - Logs por ejecución y nodo.
 - Historial persistente y estados de ejecución.
 - Dashboard de salud y métricas.
@@ -113,7 +114,7 @@ Monitoreo de HomeDroid/NAS:
 
 ## Puerta de calidad para deployment
 No declarar una versión lista para deployment hasta cumplir:
-- npm run check y suite de pruebas automatizadas satisfactorias.
+- npm run check y suite de pruebas automatizadas satisfactorias, incluida la recuperación mediante ruta `error`.
 - Pruebas de API, editor, motor, persistencia y recuperación.
 - Revisión de seguridad: autenticación, autorización, secretos y protección SSRF.
 - Prueba de arranque y /healthz en el entorno objetivo o entorno equivalente.
