@@ -69,8 +69,14 @@ function isPrivateAddress(ip) {
 }
 async function safeHttpsUrl(value) {
   const u = new URL(value);
-  if (u.protocol !== 'https:' || u.username || u.password) throw new Error('Solo se permiten URLs HTTPS públicas.');
-  const host = u.hostname.replace(/^\[|\]$/g, '');
+  if (u.username || u.password) throw new Error('No se permiten credenciales embebidas en URLs.');
+  const host = u.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  const allowlist = new Set((process.env.HTTP_ALLOWED_HOSTS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean));
+  const explicitlyAllowed = allowlist.has(host);
+  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && explicitlyAllowed)) {
+    throw new Error('Solo se permiten URLs HTTPS; HTTP requiere incluir el host exacto en HTTP_ALLOWED_HOSTS.');
+  }
+  if (explicitlyAllowed) return u;
   if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) throw new Error('Destino no permitido.');
   const records = await dns.lookup(host, { all: true });
   if (!records.length || records.some(r => isPrivateAddress(r.address))) throw new Error('El destino resuelve a una dirección privada o reservada.');
