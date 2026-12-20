@@ -189,7 +189,7 @@ const server = http.createServer(async (req, res) => {
       const record = { id: crypto.randomUUID(), workflowId: workflow.id, workflowName: workflow.name };
       try { record.result = await runWorkflow(workflow); }
       catch (e) { record.result = { status: 'error', error: e.message, finishedAt: new Date().toISOString() }; }
-      executions.unshift(record); if (executions.length > 50) executions.pop();
+      storeExecution(record);
       return send(res, record.result.status === 'success' ? 200 : 422, record);
     }
     if (req.method === 'GET' && url.pathname === '/api/executions') return send(res, 200, executions);
