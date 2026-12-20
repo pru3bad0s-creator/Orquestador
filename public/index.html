@@ -30,7 +30,7 @@ function renderConnections(){
   const from=document.createElement('select'),to=document.createElement('select'),route=document.createElement('select'),remove=document.createElement('button');
   from.innerHTML=ids.map(id=>'<option value="'+escapeHtml(id)+'">'+escapeHtml(id)+'</option>').join('');
   to.innerHTML=ids.map(id=>'<option value="'+escapeHtml(id)+'">'+escapeHtml(id)+'</option>').join('');
-  route.innerHTML='<option value="main">main</option><option value="true">true</option><option value="false">false</option><option value="default">default</option>';
+  route.innerHTML='<option value="main">main</option><option value="true">true</option><option value="false">false</option><option value="default">default</option><option value="error">error</option>';
   from.value=edge.from;to.value=edge.to;route.value=edge.output;remove.textContent='Eliminar';remove.className='danger';
   const sync=()=>{const next=edges.filter((_,i)=>i!==index);next[index]={from:from.value,to:to.value,output:route.value};connections={};next.forEach(e=>(connections[e.from]??=[]).push({to:e.to,output:e.output}));};
   from.onchange=sync;to.onchange=sync;route.onchange=sync;remove.onclick=()=>{const next=edges.filter((_,i)=>i!==index);connections={};next.forEach(e=>(connections[e.from]??=[]).push({to:e.to,output:e.output}));renderConnections()};
