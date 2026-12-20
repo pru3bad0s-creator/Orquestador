@@ -104,10 +104,6 @@ test('HTTP API stores and executes a connected workflow', async t => {
   const savedResponse = await fetch(baseUrl + '/api/workflows', { headers: authHeaders });
   const saved = await savedResponse.json();
   assert.deepEqual(saved[0].connections, workflow.connections);
-  const diskDb = JSON.parse(fs.readFileSync(path.join(dataDir, 'workflows.json'), 'utf8'));
-  assert.ok(Array.isArray(diskDb.executions), 'execution history should be persisted to disk');
-  assert.ok(diskDb.executions.some(item => item.source === 'webhook'));
-  assert.ok(diskDb.executions.some(item => item.source === 'schedule'));
   assert.equal(typeof created.webhookToken, 'string');
   const webhookResponse = await fetch(baseUrl + '/webhook/' + created.id + '/' + created.webhookToken, {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ event: 'nas-down' })
@@ -116,4 +112,8 @@ test('HTTP API stores and executes a connected workflow', async t => {
   const webhookRun = await webhookResponse.json();
   assert.equal(webhookRun.source, 'webhook');
   assert.equal(webhookRun.result.data.event, 'nas-down');
+  const diskDb = JSON.parse(fs.readFileSync(path.join(dataDir, 'workflows.json'), 'utf8'));
+  assert.ok(Array.isArray(diskDb.executions), 'execution history should be persisted to disk');
+  assert.ok(diskDb.executions.some(item => item.source === 'webhook'));
+  assert.ok(diskDb.executions.some(item => item.source === 'schedule'));
 });
