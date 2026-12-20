@@ -29,6 +29,10 @@
 **Aceptación:** crear, guardar, editar y ejecutar un flujo ramificado; inspeccionar entradas, salidas y errores de cada nodo.
 
 ### Fase 2 — Disparadores y persistencia
+**Estado: webhook entrante implementado; scheduler, MQTT y persistencia de ejecuciones pendientes.**
+- Implementado: cada flujo obtiene un token aleatorio propio para su webhook.
+- Implementado: endpoint POST `/webhook/:workflowId/:token`, validación en tiempo constante y payload inicial disponible mediante expresiones `{{$json.campo}}`.
+- Pendiente: Cron/scheduler, MQTT Trigger/Publish, persistencia del historial y recuperación de tareas tras reinicio.
 - Scheduler con intervalos y expresiones Cron.
 - Webhooks entrantes con autenticación y validación.
 - MQTT Trigger y MQTT Publish.
@@ -120,7 +124,8 @@ No declarar una versión lista para deployment hasta cumplir:
 
 ## Estado actual
 - Fase 1: primera entrega de motor de grafo y editor de conexiones publicada en `main`; GitHub Actions pasó las pruebas de sintaxis, motor, API y smoke test del servicio.
-- Fase 2 y fases 4 a 8: pendientes de implementación.
+- Fase 2: webhook entrante implementado; scheduler, MQTT y persistencia pendientes.
+- Fases 4 a 8: pendientes de implementación.
 - Fase 3: protección inicial por token implementada; resto pendiente.
 - Deployment HomeDroid: no ejecutado ni validado en el dispositivo.
 - La aprobación del alcance no significa que todas las fases estén terminadas; no declarar el proyecto completo hasta superar todas las puertas de calidad.
