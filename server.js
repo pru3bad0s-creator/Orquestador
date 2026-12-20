@@ -76,10 +76,11 @@ async function safeHttpsUrl(value) {
   if (!records.length || records.some(r => isPrivateAddress(r.address))) throw new Error('El destino resuelve a una dirección privada o reservada.');
   return u;
 }
-async function runWorkflow(workflow) {
+async function runWorkflow(workflow, initialData = {}) {
   return executeWorkflow(workflow, {
     maxSteps: 500,
     timeoutMs: 60000,
+    initialData,
     executeNode: async (node, input) => {
       const url = await safeHttpsUrl(String(input.url || ''));
       const method = String(input.method || 'GET').toUpperCase();
@@ -108,10 +109,24 @@ const server = http.createServer(async (req, res) => {
       if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return send(res, 401, { error: 'No autorizado. Configura el token de API.' });
     }
     if (req.method === 'GET' && url.pathname === '/healthz') return send(res, 200, { ok: true, service: 'orquestador-homedroid', version: '1.0.0' });
+    const webhookMatch = url.pathname.match(/^\\/webhook\\/([\\w-]+)\\/([a-f0-9]{48})$/);
+    if (webhookMatch && req.method === 'POST') {
+      const workflow = readDb().workflows.find(w => w.id === webhookMatch[1]);
+      if (!workflow || !workflow.webhookToken) return send(res, 404, { error: 'Webhook no encontrado' });
+      const supplied = Buffer.from(webhookMatch[2]);
+      const expected = Buffer.from(workflow.webhookToken);
+      if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) return send(res, 401, { error: 'Webhook token inválido' });
+      const payload = await body(req);
+      const record = { id: crypto.randomUUID(), workflowId: workflow.id, workflowName: workflow.name, source: 'webhook' };
+      try { record.result = await runWorkflow(workflow, payload); }
+      catch (e) { record.result = { status: 'error', error: e.message, finishedAt: new Date().toISOString() }; }
+      executions.unshift(record); if (executions.length > 50) executions.pop();
+      return send(res, record.result.status === 'success' ? 200 : 422, record);
+    }
     if (req.method === 'GET' && url.pathname === '/api/workflows') return send(res, 200, readDb().workflows);
     if (req.method === 'POST' && url.pathname === '/api/workflows') {
       const input = await body(req);
-      const workflow = { id: crypto.randomUUID(), name: String(input.name || 'Nuevo flujo').slice(0, 100), active: Boolean(input.active), nodes: Array.isArray(input.nodes) ? input.nodes : [], connections: input.connections && typeof input.connections === 'object' ? input.connections : null, updatedAt: new Date().toISOString() };
+      const workflow = { id: crypto.randomUUID(), name: String(input.name || 'Nuevo flujo').slice(0, 100), active: Boolean(input.active), nodes: Array.isArray(input.nodes) ? input.nodes : [], connections: input.connections && typeof input.connections === 'object' ? input.connections : null, webhookToken: crypto.randomBytes(24).toString('hex'), updatedAt: new Date().toISOString() };
       const db = readDb(); db.workflows.push(workflow); writeDb(db);
       return send(res, 201, workflow);
     }
