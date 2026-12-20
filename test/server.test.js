@@ -22,7 +22,7 @@ test('HTTP API stores and executes a connected workflow', async t => {
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'orquestador-test-'));
   child = spawn(process.execPath, ['server.js'], {
     cwd: path.join(__dirname, '..'),
-    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir },
+    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, ORQUESTADOR_API_TOKEN: 'test-secret' },
     stdio: 'ignore'
   });
   baseUrl = 'http://127.0.0.1:' + port;
@@ -41,6 +41,7 @@ test('HTTP API stores and executes a connected workflow', async t => {
   }
   assert.equal(healthy, true, 'server should start and expose health endpoint');
 
+  const authHeaders = { authorization: 'Bearer test-secret' };
   const workflow = {
     name: 'API graph test',
     nodes: [
@@ -57,19 +58,19 @@ test('HTTP API stores and executes a connected workflow', async t => {
     }
   };
   const createdResponse = await fetch(baseUrl + '/api/workflows', {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(workflow)
+    method: 'POST', headers: { 'content-type': 'application/json', ...authHeaders }, body: JSON.stringify(workflow)
   });
   assert.equal(createdResponse.status, 201);
   const created = await createdResponse.json();
   assert.deepEqual(created.connections, workflow.connections);
 
-  const runResponse = await fetch(baseUrl + '/api/workflows/' + created.id + '/run', { method: 'POST' });
+  const runResponse = await fetch(baseUrl + '/api/workflows/' + created.id + '/run', { method: 'POST', headers: authHeaders });
   assert.equal(runResponse.status, 200);
   const run = await runResponse.json();
   assert.equal(run.result.data.result, 'online');
   assert.equal(run.result.steps.some(step => step.nodeId === 'no'), false);
 
-  const savedResponse = await fetch(baseUrl + '/api/workflows');
+  const savedResponse = await fetch(baseUrl + '/api/workflows', { headers: authHeaders });
   const saved = await savedResponse.json();
   assert.deepEqual(saved[0].connections, workflow.connections);
 });
