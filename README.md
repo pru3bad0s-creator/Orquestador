@@ -16,9 +16,9 @@ Configura un deployment nuevo con estos valores:
 | Start command | `npm start` |
 | Port | `3000` (o el puerto asignado por HomeDroid mediante `PORT`) |
 | Node | `18+` |
-| Environment variables | `ORQUESTADOR_API_TOKEN` recomendado; `DATA_DIR` opcional |
+| Environment variables | `ORQUESTADOR_API_TOKEN` recomendado; `DATA_DIR` y `HTTP_ALLOWED_HOSTS` opcionales |
 
-El servidor escucha en `0.0.0.0` y respeta la variable `PORT` que inyecte HomeDroid. Configura `ORQUESTADOR_API_TOKEN` con un secreto largo y aleatorio. Si no lo configuras, Orquestador genera un token y lo muestra una sola vez en los logs de inicio; guárdalo. Monta un directorio persistente y define `DATA_DIR` apuntando a él para conservar flujos y el token generado entre recreaciones.
+El servidor escucha en `0.0.0.0` y respeta la variable `PORT` que inyecte HomeDroid. Configura `ORQUESTADOR_API_TOKEN` con un secreto largo y aleatorio. Si necesitas consultar servicios HTTP privados de tu LAN (por ejemplo `http://192.168.100.40:8800/healthz`), define `HTTP_ALLOWED_HOSTS` con los hosts/IP exactos separados por comas; no agregues rangos completos ni destinos que no controles. Si no lo configuras, Orquestador genera un token y lo muestra una sola vez en los logs de inicio; guárdalo. Monta un directorio persistente y define `DATA_DIR` apuntando a él para conservar flujos y el token generado entre recreaciones.
 
 ## Funciones incluidas
 
@@ -59,7 +59,7 @@ No compartas el token ni lo incluyas en capturas, flujos exportados o repositori
 
 ## Seguridad y alcance
 
-Este es un MVP de automatización, no un reemplazo completo de n8n. HTTP Request acepta solo HTTPS y bloquea destinos que resuelven a direcciones privadas/reservadas; no admite redirecciones. No hay autenticación integrada: úsalo solo en una red de confianza y no lo publiques directamente en Internet. No introduzcas credenciales ni secretos en los flujos. Las ejecuciones son secuenciales y todavía no hay scheduler, webhooks entrantes, autenticación, bóveda de credenciales ni ejecución de código arbitrario. El motor gráfico y el editor de conexiones constituyen la primera fase de evolución; las fases restantes están descritas en `ROADMAP.md`.
+Este es un MVP de automatización, no un reemplazo completo de n8n. HTTP Request acepta HTTPS público y bloquea destinos privados/reservados. HTTP hacia hosts locales solo se permite si el host exacto está en `HTTP_ALLOWED_HOSTS`; no admite redirecciones. No hay autenticación integrada: úsalo solo en una red de confianza y no lo publiques directamente en Internet. No introduzcas credenciales ni secretos en los flujos. Las ejecuciones son secuenciales y todavía no hay scheduler, webhooks entrantes, autenticación, bóveda de credenciales ni ejecución de código arbitrario. El motor gráfico y el editor de conexiones constituyen la primera fase de evolución; las fases restantes están descritas en `ROADMAP.md`.
 
 ## Validación local
 
