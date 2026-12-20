@@ -115,7 +115,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/workflows') return send(res, 200, readDb().workflows);
     if (req.method === 'POST' && url.pathname === '/api/workflows') {
       const input = await body(req);
-      const workflow = { id: crypto.randomUUID(), name: String(input.name || 'Nuevo flujo').slice(0, 100), active: Boolean(input.active), nodes: Array.isArray(input.nodes) ? input.nodes : [], updatedAt: new Date().toISOString() };
+      const workflow = { id: crypto.randomUUID(), name: String(input.name || 'Nuevo flujo').slice(0, 100), active: Boolean(input.active), nodes: Array.isArray(input.nodes) ? input.nodes : [], connections: input.connections && typeof input.connections === 'object' ? input.connections : null, updatedAt: new Date().toISOString() };
       const db = readDb(); db.workflows.push(workflow); writeDb(db);
       return send(res, 201, workflow);
     }
@@ -124,7 +124,7 @@ const server = http.createServer(async (req, res) => {
       const input = await body(req); const db = readDb();
       const index = db.workflows.findIndex(w => w.id === match[1]);
       if (index < 0) return send(res, 404, { error: 'Flujo no encontrado' });
-      db.workflows[index] = { ...db.workflows[index], name: String(input.name || db.workflows[index].name).slice(0, 100), active: Boolean(input.active), nodes: Array.isArray(input.nodes) ? input.nodes : [], updatedAt: new Date().toISOString() };
+      db.workflows[index] = { ...db.workflows[index], name: String(input.name || db.workflows[index].name).slice(0, 100), active: Boolean(input.active), nodes: Array.isArray(input.nodes) ? input.nodes : [], connections: input.connections && typeof input.connections === 'object' ? input.connections : null, updatedAt: new Date().toISOString() };
       writeDb(db); return send(res, 200, db.workflows[index]);
     }
     if (match && req.method === 'DELETE') {
