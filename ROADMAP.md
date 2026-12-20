@@ -1,6 +1,6 @@
 # Roadmap funcional — Orquestador
 
-**Estado:** alcance aprobado por el usuario; implementación pendiente.  
+**Estado:** alcance aprobado; implementación incremental en curso. La rama `feature/retries-reliability` contiene una mejora de reintentos HTTP y está pendiente de validación CI y revisión antes de integrarse en `main`.  
 **Objetivo:** evolucionar el MVP hacia un motor de automatización visual ligero, seguro y persistente, inspirado en n8n y optimizado para HomeDroid.
 
 ## Principios de diseño
@@ -135,4 +135,4 @@ No declarar una versión lista para deployment hasta cumplir:
 - Fase 3: protección inicial por token implementada; resto pendiente.
 - Deployment HomeDroid: no ejecutado ni validado en el dispositivo.
 - La aprobación del alcance no significa que todas las fases estén terminadas; no declarar el proyecto completo hasta superar todas las puertas de calidad.
-\n\n## Actualización de implementación — reintentos HTTP\n- Rama de trabajo: `feature/retries-reliability`.\n- El nodo HTTP permite configurar `retryCount` (0–5 reintentos adicionales) y `retryDelayMs` (0–5000 ms); la espera aumenta por intento.\n- El resultado del nodo informa `attempts`; si se agotan los intentos, la ejecución finaliza con error explícito.\n- Pruebas añadidas para recuperación tras dos fallos transitorios y límite máximo de reintentos.\n- Pendiente: ejecutar GitHub Actions sobre esta rama y revisar el resultado antes de integrar en `main`.\n
+\n\n## Actualización de implementación — reintentos HTTP\n- Rama de trabajo: `feature/retries-reliability`.\n- El nodo HTTP permite configurar `retryCount` (0–5 reintentos adicionales) y `retryDelayMs` (0–5000 ms); la espera aumenta por intento.\n- El resultado del nodo informa `attempts`; si se agotan los intentos, la ejecución finaliza con error explícito.\n- Pruebas añadidas para recuperación tras dos fallos transitorios y límite máximo de reintentos.\n- Pendiente: confirmar GitHub Actions para esta rama y revisar el resultado antes de integrar en `main`. No se considera validado por el mero hecho de añadir las pruebas.\n
