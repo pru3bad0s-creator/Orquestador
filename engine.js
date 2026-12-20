@@ -33,7 +33,7 @@ async function runWorkflow(workflow, options = {}) {
   if (!nodes.length || nodes.length > MAX_NODES) throw new Error('El flujo debe tener entre 1 y 100 nodos.');
   const byId = new Map(nodes.map((node, index) => [String(node.id || index), node]));
   const connections = workflow.connections && typeof workflow.connections === 'object' ? workflow.connections : null;
-  const context = { data: {}, steps: [], outputs: {} };
+  const context = { data: options.initialData && typeof options.initialData === 'object' ? { ...options.initialData } : {}, steps: [], outputs: {} };
   const executeNode = options.executeNode || (async () => { throw new Error('HTTP node handler no configurado.'); });
   const maxSteps = Math.min(MAX_STEPS, Number(options.maxSteps || MAX_STEPS));
   const timeoutMs = Math.max(1000, Math.min(300000, Number(options.timeoutMs || 60000)));
