@@ -12,11 +12,21 @@ const PORT = Number(process.env.PORT || 3000);
 const HOST = '0.0.0.0';
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'workflows.json');
+const TOKEN_FILE = path.join(DATA_DIR, 'api-token');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const MAX_BODY = 1024 * 1024;
 const executions = [];
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
+let API_TOKEN = process.env.ORQUESTADOR_API_TOKEN;
+if (!API_TOKEN) {
+  if (fs.existsSync(TOKEN_FILE)) API_TOKEN = fs.readFileSync(TOKEN_FILE, 'utf8').trim();
+  else {
+    API_TOKEN = crypto.randomBytes(32).toString('hex');
+    fs.writeFileSync(TOKEN_FILE, API_TOKEN, { mode: 0o600 });
+    console.warn('Orquestador API token (guárdalo en un lugar seguro): ' + API_TOKEN);
+  }
+}
 if (!fs.existsSync(DB_FILE)) fs.writeFileSync(DB_FILE, JSON.stringify({ workflows: [] }, null, 2));
 
 function readDb() {
@@ -91,6 +101,12 @@ async function runWorkflow(workflow) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
+    if (url.pathname.startsWith('/api/')) {
+      const supplied = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+      const a = Buffer.from(supplied);
+      const b = Buffer.from(API_TOKEN);
+      if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return send(res, 401, { error: 'No autorizado. Configura el token de API.' });
+    }
     if (req.method === 'GET' && url.pathname === '/healthz') return send(res, 200, { ok: true, service: 'orquestador-homedroid', version: '1.0.0' });
     if (req.method === 'GET' && url.pathname === '/api/workflows') return send(res, 200, readDb().workflows);
     if (req.method === 'POST' && url.pathname === '/api/workflows') {
