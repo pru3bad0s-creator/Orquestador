@@ -14,6 +14,12 @@
 ## Fases aprobadas
 
 ### Fase 1 — Motor visual
+**Estado: implementación inicial publicada; validación automatizada satisfactoria.**
+- Implementado: editor con ordenación Drag & Drop y conexiones explícitas entre nodos.
+- Implementado: motor de grafo con rutas IF true/false, nodos Switch, Set, Merge, Loop (salida de colección limitada), Transform, Wait/Delay y HTTP.
+- Implementado: expresiones `{{$json.campo}}`, compatibilidad con flujos secuenciales anteriores y límites de nodos/pasos/tiempo.
+- Implementado: pruebas unitarias del motor y prueba de integración HTTP que crea, persiste y ejecuta un flujo ramificado.
+- Pendiente dentro de esta fase: ejecución individual de nodos, simulación aislada, validación visual en navegador y sincronización real de nodos Merge con múltiples ramas.
 - Editor Drag & Drop con conexiones entre nodos.
 - Nodos IF/ELSE, Switch, Merge, Loop, Wait y transformación de datos.
 - Variables y expresiones para transferir datos entre nodos.
@@ -109,4 +115,7 @@ No declarar una versión lista para deployment hasta cumplir:
 - Hacer obligatorios Redis, Docker o servicios cloud.
 
 ## Estado actual
-El repositorio contiene el MVP inicial. Este documento aprueba y organiza el alcance futuro; no significa que las fases ya estén implementadas ni que el deployment esté validado.
+- Fase 1: primera entrega de motor de grafo y editor de conexiones publicada en `main`; GitHub Actions pasó las pruebas de sintaxis, motor, API y smoke test del servicio.
+- Fases 2 a 8: pendientes de implementación.
+- Deployment HomeDroid: no ejecutado ni validado en el dispositivo.
+- La aprobación del alcance no significa que todas las fases estén terminadas; no declarar el proyecto completo hasta superar todas las puertas de calidad.
