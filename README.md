@@ -16,9 +16,9 @@ Configura un deployment nuevo con estos valores:
 | Start command | `npm start` |
 | Port | `3000` (o el puerto asignado por HomeDroid mediante `PORT`) |
 | Node | `18+` |
-| Environment variables | Ninguna obligatoria |
+| Environment variables | `ORQUESTADOR_API_TOKEN` recomendado; `DATA_DIR` opcional |
 
-El servidor escucha en `0.0.0.0` y respeta la variable `PORT` que inyecte HomeDroid. Si HomeDroid permite persistencia, monta un directorio persistente y define `DATA_DIR` apuntando a él; de lo contrario, los flujos guardados podrían perderse al recrear el deployment.
+El servidor escucha en `0.0.0.0` y respeta la variable `PORT` que inyecte HomeDroid. Configura `ORQUESTADOR_API_TOKEN` con un secreto largo y aleatorio. Si no lo configuras, Orquestador genera un token y lo muestra una sola vez en los logs de inicio; guárdalo. Monta un directorio persistente y define `DATA_DIR` apuntando a él para conservar flujos y el token generado entre recreaciones.
 
 ## Funciones incluidas
 
@@ -30,6 +30,7 @@ El servidor escucha en `0.0.0.0` y respeta la variable `PORT` que inyecte HomeDr
 - Límites de ejecución: 100 nodos, 500 pasos y 60 segundos por flujo.
 - Guardar, editar, eliminar y ejecutar flujos.
 - Historial de las últimas 50 ejecuciones en memoria (la persistencia del historial está planificada para una fase posterior).
+- API protegida mediante token Bearer; el endpoint `/healthz` y la interfaz estática permanecen públicos. La interfaz solicita el token y lo conserva en la sesión del navegador.
 - API REST y endpoint `/healthz`.
 - Sin dependencias npm externas.
 
