@@ -57,6 +57,9 @@
 **Aceptación:** acceso no autorizado denegado; secretos cifrados en reposo y nunca devueltos en respuestas/logs.
 
 ### Fase 4 — Confiabilidad y observabilidad
+**Estado: persistencia básica de ejecuciones implementada; reintentos y diagnóstico avanzado pendientes.**
+- Implementado: almacenamiento atómico de workflows e historial de las últimas 50 ejecuciones en `DATA_DIR`.
+- Implementado: cada registro identifica si la ejecución se originó manualmente, por webhook o por scheduler.
 - Reintentos configurables y backoff.
 - Rutas de error y timeout por nodo.
 - Logs por ejecución y nodo.
@@ -127,7 +130,8 @@ No declarar una versión lista para deployment hasta cumplir:
 ## Estado actual
 - Fase 1: primera entrega de motor de grafo y editor de conexiones publicada en `main`; GitHub Actions pasó las pruebas de sintaxis, motor, API y smoke test del servicio.
 - Fase 2: webhook, scheduler por intervalo e historial persistente implementados; Cron avanzado, MQTT y recuperación tras reinicio pendientes.
-- Fases 4 a 8: pendientes de implementación.
+- Fase 4: persistencia básica del historial implementada; reintentos, rutas de error, logs por nodo y métricas pendientes.
+- Fases 5 a 8: pendientes de implementación.
 - Fase 3: protección inicial por token implementada; resto pendiente.
 - Deployment HomeDroid: no ejecutado ni validado en el dispositivo.
 - La aprobación del alcance no significa que todas las fases estén terminadas; no declarar el proyecto completo hasta superar todas las puertas de calidad.
